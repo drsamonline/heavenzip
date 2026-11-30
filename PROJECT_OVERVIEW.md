@@ -153,6 +153,21 @@ below is what keeps that true.
 
 ---
 
+### Where smlz sits, and what it sends
+
+smlz is the fleet's browser archive tool: ZIP, TAR, TAR.GZ, GZIP and DEFLATE, on the
+platform's own codec, with no binary, no network and no CDN. It carries no codecs, so
+when it meets a format it cannot read it names the member that can:
+
+| smlz says | means |
+|---|---|
+| `.dr` → ziptastic | the engine's format; ziptastic decodes it, and a2z decodes it in a browser through ziptastic's WebAssembly build |
+| `.tar.xz`, `.tar.bz2`, `.tar.zst` → kosh | the workbench extracts them |
+| 7z, RAR, CAB, XAR, cpio, LZH, ISO → kosh inspects, upstream extracts | nobody in the fleet decodes these |
+| 7-Zip, XZ, Zstandard, bzip2, LZ4 → "not SMLZ's to read" | **ziptastic is not a 7z or XZ reader** either: it compresses to `.dr` and decompresses `.dr`. A table that said otherwise was published and corrected in smlz 1.34.1 |
+
+The canonical page for these boundaries is `compfactory/docs/FLEET.md`.
+
 ## 5. Hard Rules (Global — Apply Everywhere)
 
 These rules apply across all eight repos. Violating any of them breaks the
