@@ -153,18 +153,16 @@ below is what keeps that true.
 
 ---
 
-### Where smlz sits, and what it sends
+### What arrives from smlz
 
-smlz is the fleet's browser archive tool: ZIP, TAR, TAR.GZ, GZIP and DEFLATE, on the
-platform's own codec, with no binary, no network and no CDN. It carries no codecs, so
-when it meets a format it cannot read it names the member that can:
+smlz — the browser archive tool — carries no binary decoders. When it meets a file it
+cannot read it names the member that can and links there. Two of those routes end in
+a2z:
 
 | smlz says | means |
 |---|---|
-| `.dr` → ziptastic | the engine's format; ziptastic decodes it, and a2z decodes it in a browser through ziptastic's WebAssembly build |
-| `.tar.xz`, `.tar.bz2`, `.tar.zst` → kosh | the workbench extracts them |
-| 7z, RAR, CAB, XAR, cpio, LZH, ISO → kosh inspects, upstream extracts | nobody in the fleet decodes these |
-| 7-Zip, XZ, Zstandard, bzip2, LZ4 → "not SMLZ's to read" | **ziptastic is not a 7z or XZ reader** either: it compresses to `.dr` and decompresses `.dr`. A table that said otherwise was published and corrected in smlz 1.34.1 |
+| `.dr` → "ziptastic decodes it" | the engine's own format; this binary decodes it, and a2z decodes it in a browser |
+| "7-Zip / XZ / Zstandard / bzip2 / LZ4 are not SMLZ's to read" | they are **not** a2z's either: ziptastic compresses to `.dr` and decompresses `.dr`, and nothing else. The upstream programs read those, and `kosh` inspects them |
 
 The canonical page for these boundaries is `compfactory/docs/FLEET.md`.
 
