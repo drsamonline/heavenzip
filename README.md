@@ -1,5 +1,10 @@
 # heavenzip
 
+<!-- visual:start -->
+<p align="center">
+  <img src="assets/readme/card.svg" alt="heavenzip — The CHCE orchestrator — chains prebuilt compression binaries into one pipeline." width="100%">
+</p>
+<!-- visual:end -->
 
 ![Screenshot](docs/shot.png)
 <p>
@@ -104,7 +109,6 @@ A default release carries one binary: ziptastic, fetched by `sync-binaries`. The
 shipped profiles name three more — `srep`, `preflate`, `paq8px` — and the decision
 on which of those a release may ever include, and what a profile does when one is
 absent, is written down in [docs/PACKAGING.md](docs/PACKAGING.md).
-
 
 ## Profile catalog
 
