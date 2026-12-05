@@ -20,9 +20,10 @@ CHCE orchestrator - chains prebuilt binaries
 
 > **Status: phase 7 done — the plan's phases are complete.** CLI, INI parser,
 > detector, planner, dispatcher, manifest, external-process tier, bench harness and
-> the two reference documents. 9 ctest suites in CI, including a round trip through
-> the real ziptastic release binary and a test that the worked example in
-> `docs/PROFILES.md` actually works.
+> the two reference documents. 10 ctest suites in CI, including a round trip through
+> the real ziptastic release binary, an end-to-end run of the shipped `config/`
+> against that engine, and a test that the worked example in `docs/PROFILES.md`
+> actually works.
 >
 > Classification is by content, never extension: magic bytes for media and
 > archives, then a printable-ratio test that accepts valid UTF-8, so prose in
@@ -112,11 +113,20 @@ absent, is written down in [docs/PACKAGING.md](docs/PACKAGING.md).
 
 ## Profile catalog
 
+The engine is the only binary a default release carries, so a profile routes through
+it or through a tool the user supplies. Steps marked *optional* are dropped with a
+notice when their tool is absent, which is why `text` still compresses on a machine
+without srep. `heavenzip list-profiles` prints the current list.
+
 | Profile | detect | Pipeline | What it is for |
 |---|---|---|---|
-| `text` | `text` | srep → ziptastic `-c lzma -9` | prose, logs, source |
-| `media` | `media` | preflate → ziptastic `-c brotli -q 11` | photos, PDFs, audio |
-| `max-ratio` | `any` | srep `-m5f` → paq8px `-8` | last resort, slow and small |
+| `plain` (default) | `any` | ziptastic `-9` | anything |
+| `text` | `text` | srep `-m3f` (optional) → ziptastic `-9` | prose, logs, source |
+| `media` | `media` | ziptastic `-9` (the engine links preflate) | photos, PDFs, audio |
+| `strong` | `any` | paq8px `-8` (optional) | strongest shippable path |
+| `max-ratio` | `any` | srep `-m5f` (optional) → paq8px `-8` (optional) | last resort, slow and small |
+| `max-deflate` | `media` | precomp → srep (optional) → xz `-9` | DEFLATE streams inside containers |
+| `zstd`, `xz`, `gzip`, `zpaq`, `sevenzip`, `freearc` | `any` | that tool | alternate terminal compressors |
 
 Writing another one is a file, not a patch: [docs/PROFILES.md](docs/PROFILES.md).
 How a payload is made and undone: [docs/PIPELINE.md](docs/PIPELINE.md).

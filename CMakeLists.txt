@@ -67,6 +67,14 @@ if(HEAVENZIP_BUILD_TESTS)
                    "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures"
                    "${CMAKE_CURRENT_SOURCE_DIR}")
 
+  # The config we ship must drive the binaries we ship. `shipped-profiles` calls
+  # the engine directly with each profile's arguments; this runs the CLI end to end
+  # on `config/` — the same config a user gets — and compares the restored bytes.
+  add_test(NAME integration.shipped-config
+           COMMAND bash "${CMAKE_CURRENT_SOURCE_DIR}/tests/shipped-config.sh"
+                   "$<TARGET_FILE:heavenzip>" "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures"
+                   "${CMAKE_CURRENT_SOURCE_DIR}")
+
   # Phase 7's exit test: the worked example in docs/PROFILES.md must work.
   add_test(NAME integration.profile-from-docs
            COMMAND bash "${CMAKE_CURRENT_SOURCE_DIR}/tests/profile-from-docs.sh"

@@ -327,6 +327,11 @@ jobs:
           chmod +x stage/heavenzip/bin/arc-wrap
           cp tools/7z-wrap stage/heavenzip/bin/7z-wrap
           chmod +x stage/heavenzip/bin/7z-wrap
+          # The zpaq profile routes through this adapter, and the wrapper's own manual
+          # says the bundle places it in bin/. It was never copied, so `--profile zpaq`
+          # refused on every installed bundle before reaching zpaq at all.
+          cp tools/zpaq-wrap stage/heavenzip/bin/zpaq-wrap
+          chmod +x stage/heavenzip/bin/zpaq-wrap
           cp -r config stage/heavenzip/config
           cp LICENSE NOTICE README.md stage/heavenzip/
           cp docs/PACKAGING.md docs/TOOL_MANIFEST.md docs/PROFILES.md stage/heavenzip/docs/
@@ -361,7 +366,7 @@ jobs:
           # executable: the round trip below failed with "exec bin/ziptastic:
           # Permission denied" while every byte was correct.
           chmod +x stage/heavenzip/heavenzip stage/heavenzip/bin/*
-          ( cd stage/heavenzip && sha256sum bin/ziptastic bin/paq8px bin/srep bin/brotli bin/xz bin/precomp bin/7z bin/arc bin/unarc heavenzip > SHA256SUMS )
+          ( cd stage/heavenzip && sha256sum bin/ziptastic bin/paq8px bin/srep bin/brotli bin/xz bin/precomp bin/7z bin/arc bin/unarc bin/7z-wrap bin/arc-wrap bin/zpaq-wrap heavenzip > SHA256SUMS )
           ( cd stage && tar -czf "heavenzip-${VERSION}-linux-x86_64.tar.gz" heavenzip )
           # Name the file, not the staging path: `sha256sum -c` against a line
           # reading `stage/heavenzip-...` fails for anyone who downloaded just the

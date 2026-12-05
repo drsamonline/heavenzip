@@ -249,7 +249,8 @@ int do_compress(const fs::path& config_dir, const std::string& input, const std:
     std::cerr << kName << ": step `" << step.step << "` needs `" << step.program
               << "`, which is not on PATH and does not exist.\n"
               << "Nothing was run and the input is untouched. Place the binary in bin/, "
-                 "or run the sync-binaries workflow.\n";
+                 "or run the workflow that provides it (sync-binaries for the engine, "
+                 "build-tools for the rest).\n";
     return 1;
   }
 

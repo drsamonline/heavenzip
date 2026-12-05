@@ -1,11 +1,12 @@
 # Packaging decision: which binaries a release may carry
 
 The shipped profiles name three binaries that are not in `bin/`: `srep`,
-`preflate` and `paq8px`. `bin/` holds one file, the ziptastic release binary,
-fetched by `sync-binaries`. So `text` and `max-ratio` validate with a warning
-about a missing binary, and `media` would refuse at pre-flight. This document is
-the decision that has been outstanding since phase 5, written down so it is not
-re-litigated in a chat.
+`preflate` and `paq8px` (all three are optional steps, so their profiles still
+run). `bin/` in this repository is the release bundle's Linux staging directory —
+ziptastic from `sync-binaries` plus the other programs the build workflow
+produces, listed in `bin/README.md` — so the tracked tree carries more than a
+release needs to. This document is the decision that has been outstanding since
+phase 5, written down so it is not re-litigated in a chat.
 
 Two things are being decided, and they are not the same thing:
 
@@ -48,11 +49,16 @@ Three groups still cannot ship, and they are the ones that matter here:
 | **srep** | **Bulat Ziganshin's, all rights reserved** | yes, if the user supplies it | **no** | `old/srep-main/…/srep.cpp` says "Copyright (C) 2009-2014 Bulat Ziganshin. All rights reserved." with no licence file. It is his private project; the licence is his to grant and **we do not hold it**. The bundle ships it with source and this notice; that inclusion is a publisher's decision, recorded here rather than assumed. `HCS/LICENSES/sources/srep-HEADER.txt` is the evidence; the outreach tracked in `docs/PERMISSIONS.md` is the only path to changing this |
 | **ECT** | Apache-2.0 | yes | yes | already marked `YES` in `TOOL_MANIFEST.md`, and the one row that column got right |
 
-The practical consequence: **a default release ships ziptastic only.** A "full"
-release may add `preflate` and `paq8px`, each in its own directory with its own
-licence and provenance. No release may ever contain `srep`, so any profile whose
-first step is srep is an *external* profile: it works on a machine where the user
-put their own copy in `bin/`, and refuses cleanly everywhere else.
+The practical consequence, as `build-tools.yml` assembles it today: the bundle
+carries the engine and the programs that workflow builds — `xz`, `precomp`,
+`7z`/`unarc`, FreeArc's `arc`, `brotli`, `paq8px` and the adapters — each in `bin/`
+with its own licence and provenance. `srep` is the row where the table and the
+bundle differ: the workflow builds it and ships it with its source and this notice,
+and that inclusion is a publisher's decision rather than a licence position.
+Because there is no permission, no profile may *depend* on it — every srep step is
+`optional`, so a bundle without it still runs, and a machine where the user supplied
+it gets the extra pass. `preflate` is not built here at all; `media` routes to the
+engine, which links it.
 
 ## What a profile does when its binary is absent
 
@@ -60,19 +66,22 @@ The code already does the right thing and the behaviour is contractual, not
 incidental — `src/main.cpp` resolves every program before the first step runs:
 
 ```
-heavenzip: step `srep` needs `bin/srep.exe`, which is not on PATH and does not exist.
-Nothing was run and the input is untouched. Place the binary in bin/, or run the sync-binaries workflow.
+heavenzip: step `xz` needs `bin/xz.exe`, which is not on PATH and does not exist.
+Nothing was run and the input is untouched. Place the binary in bin/, or run the
+workflow that provides it (sync-binaries for the engine, build-tools for the rest).
 ```
 
-That is a refusal with exit 1, before any intermediate file is rewritten. What it
-must never become is a warning followed by a run that quietly skipped the step:
-that would report success for a pipeline that did not do what the profile says.
-`validate` warns by default and fails under `--require-bins`, which is the right
-split — a fresh clone has no binaries, and a release check does.
+That is a refusal with exit 1, before any intermediate file is rewritten. An
+`optional` step is the declared exception: it is dropped with a `note` line and the
+rest of the chain runs — which is what lets `text` compress on a machine without
+srep. What the required case must never become is a warning followed by a run that
+quietly skipped the step: that would report success for a pipeline that did not do
+what the profile says. `validate` warns by default and fails under `--require-bins`,
+which is the right split — a fresh clone has no binaries, and a release check does.
 
-## Why neither bundled tool exists yet, specifically
+## Why preflate is still not built, specifically
 
-Both were attempted on 15 Nov 2026, and both fail for a reason that is not "nobody
+`preflate` was attempted on 15 Nov 2026 and fails for a reason that is not "nobody
 got round to it". Recorded here so the next session starts from the facts.
 
 **preflate does not build on POSIX at all.** `support/filestream.cpp` calls
@@ -99,12 +108,16 @@ passes GCC-only flags:
 error: unknown clang option: "-floop-strip-mine"
 ```
 
-CI installs `g++` and would build it; the sandbox that wrote this could not, so
-the bundle could not be verified. Shipping an unverified binary would break the
-one rule this fleet keeps, so it waits for a CI job that builds and attaches it.
+That CI job now exists and is why the bundle carries paq8px: the `paq8px` job in
+`.github/workflows/build-tools.yml` builds it with the container's `g++`, checks the
+binary's glibc floor against the build image, round-trips a random file, and packages
+it with its GPL text and source for attachment to a release. Zig locally still
+cannot build it, which is why the job uses `g++` rather than the fleet's usual
+cross-compiler.
 
-Net effect: `plain` is the only profile that works out of the box, which is why it
-is the default and why the release bundle round-trips without it.
+Net effect: `plain` is the pipeline every install can run, because it needs only the
+engine; the others work where their tool is present — bundled by `build-tools`, or on
+`PATH` for `zstd`, `zpaq` and `gzip`.
 
 ### The CPU baseline, which CI cannot check
 
@@ -123,6 +136,15 @@ Built from the vault with `BUILD_SHARED_LIBS=OFF`. The default build links five 
 brotli's own shared objects, which a self-contained bundle cannot carry; statically it
 needs only libc and libm. Its CLI is `-o OUT IN`, which is why the `brotli` profile
 uses `{in}`/`{out}` placeholders rather than the appended-argument convention.
+
+### zstd and zpaq are looked up, not bundled
+
+The `zstd` profile names `zstd`, and `zpaq` goes through `bin/zpaq-wrap`; both are
+PATH tools, so the bundle carries neither binary. It does carry the wrapper, because
+`zpaq-wrap` is what the profile resolves and without it the step refused before ever
+looking for zpaq. The wrapper looks for the binary in three places now — `ZPAQ_BIN`,
+the copy beside itself, then PATH — so a machine with a normal zpaq install works and
+the tracked `bin/zpaq` still serves the tests.
 
 ### The media profile routes to the engine, not to a preflate binary
 
@@ -155,18 +177,19 @@ symbol versions with `objdump -T` and fails if any is newer than the build image
 A binary that builds but cannot start is worse than no binary: it passes every
 check that does not try to run it.
 
-## Two follow-ups this decision creates
+## Two follow-ups this decision created (both now done)
 
-1. **`TOOL_MANIFEST.md`'s `redistribute?` column** should become two columns,
-   `may run` and `may ship`, and its GPL rows re-marked under the aggregation
-   rule above. Left alone here so this stays a decision, not a rewrite of a table
-   with forty rows of judgement in it.
+1. **`TOOL_MANIFEST.md`'s `redistribute?` column** became two columns, `may run`
+   and `may ship`, and its GPL rows were re-marked under the aggregation rule
+   above. **Done** in `docs/TOOL_MANIFEST.md`.
 2. **Binary names are Windows-shaped.** The profiles say `bin/srep.exe` and
    `bin/ziptastic.exe`, and the shipped Linux binary is
-   `bin/ziptastic-1.4.2-linux-x86_64`. Nothing appends or strips the suffix, so a
-   Linux user edits the profile or makes a symlink. Either the profile grammar
-   should resolve a platform suffix or the examples should stop implying `.exe`
-   is universal. Not decided here.
+   `bin/ziptastic-1.5.0-linux-x86_64`. **Done**: `resolve_program` strips/adds
+   `.exe` for the platform, and when the unversioned engine is absent it reads
+   `bin/ENGINE`'s `asset` line (then a `ziptastic-*` listing) so the shipped
+   config reaches the versioned Linux binary. `integration.shipped-config` runs
+   `compress` and `decompress` against `config/` for real, so a dry-run can no
+   longer hide this.
 
 ## What this does not change
 

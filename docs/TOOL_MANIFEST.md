@@ -11,8 +11,15 @@ put in a zip, shared with someone else) as opposed to merely **run locally**.
 ## The rule this repo already states
 
 `PROJECT_OVERVIEW.md` says: *"Do not commit `build/`, `workspace/`, `*.exe`, `*.o`,
-or any build artefact."* So nothing below belongs in `bin/` in git. `bin/` stays
-empty in the repository; the manifest tells the user what to put there.
+or any build artefact."* Applied literally that leaves `bin/` empty. Two workflows
+make a deliberate, narrower exception: `sync-binaries` fetches the engine, verifies
+it against the release's `SHA256SUMS` and commits it with `bin/ENGINE`, so a clone
+and CI have a real engine; `build-tools` stages the other Linux binaries for the
+release build. The repository therefore tracks them (`bin/README.md` lists them),
+and `ci.yml` runs `max-deflate` through `precomp` and `xz`, so removing them would
+break the build rather than tidy it. They are binaries, not sources: each keeps the
+licence below, and a release's `sources/` carries the licence texts and sources
+that licence requires.
 
 **Redistribution is a different question from execution.** Spawning a GPL binary is
 fine. *Shipping* it in an MIT repo's release is not — that is the distinction the
@@ -60,8 +67,10 @@ asked twice with different answers, which is worse than not asking it.
 
 ## The shipped profiles and what they need
 
-`config/profiles/max-ratio.ini` chains **`srep` + `paq8px`**, `text.ini` chains
-**`srep`**, and `media.ini` chains **`preflate`**. None of the three is in `bin/`.
+`config/profiles/max-ratio.ini` chains **`srep` + `paq8px`** and `text.ini` chains
+**`srep`**; `media.ini` routes to **the engine**, which links preflate itself.
+None of the three external binaries is in `bin/`, and every step that names one is
+`optional`, so the chain still runs without it.
 
 - **srep** — all rights reserved, no licence file, not redistributable in any
   form. The profiles that use it are instructions to a user who already has it;

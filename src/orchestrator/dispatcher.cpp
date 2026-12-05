@@ -3,7 +3,9 @@
 
 #include "heavenzip/dispatcher.hpp"
 
+#include <algorithm>
 #include <cstdlib>
+#include <fstream>
 #include <sstream>
 #include <stdexcept>
 
@@ -64,6 +66,55 @@ std::vector<std::string> suffix_candidates(const std::string& program) {
   return candidates;
 }
 
+#ifndef _WIN32
+// A Linux release of the engine is named `ziptastic-<version>-linux-x86_64` (the
+// sync-binaries workflow records the exact one in `bin/ENGINE`), while the shipped
+// config and profiles say `bin/ziptastic.exe`. The suffix fallback only bridges
+// `.exe`; the version in the file name is what made a first `compress` a refusal on
+// Linux. `bin/ENGINE`'s `asset` line is the file sync-binaries fetched, so it is
+// tried first; a directory listing covers an engine placed there by hand.
+std::vector<std::string> versioned_engine_candidates(const std::string& program) {
+  std::vector<std::string> found;
+  const fs::path configured(program);
+  const fs::path dir = configured.parent_path();
+  if (dir.empty() || configured.stem().string() != "ziptastic") return found;
+
+  std::string marker_asset;
+  {
+    std::ifstream marker(dir / "ENGINE");
+    std::string key;
+    std::string value;
+    while (marker >> key >> value) {
+      if (key != "asset") continue;
+      if (fs::exists(dir / value)) marker_asset = (dir / value).string();
+      break;
+    }
+  }
+
+  std::vector<std::string> listed;
+  std::error_code ec;
+  for (const fs::directory_entry& entry : fs::directory_iterator(dir, ec)) {
+    const std::string name = entry.path().filename().string();
+    if (name.rfind("ziptastic-", 0) != 0) continue;
+    if (!fs::is_regular_file(entry.path(), ec)) continue;
+    listed.push_back(entry.path().string());
+  }
+  std::sort(listed.begin(), listed.end());
+  listed.erase(std::unique(listed.begin(), listed.end()), listed.end());
+
+  // The marker goes first even when older versions are alongside it: the file it
+  // names is the one sync-binaries fetched, and alphabetical order ranks
+  // `ziptastic-1.10.0` above `ziptastic-1.9.0`. The listing is only a fallback for
+  // a hand-placed engine that has no marker.
+  if (!marker_asset.empty()) found.push_back(marker_asset);
+  for (const std::string& path : listed) {
+    if (std::find(found.begin(), found.end(), path) == found.end())
+      found.push_back(path);
+  }
+  return found;
+}
+#endif
+
 bool exists_on_path(const std::string& program) {
   const char* path = std::getenv("PATH");
   if (path == nullptr) return false;
@@ -94,6 +145,15 @@ std::string resolve_program(const std::string& program) {
       return candidate;
     }
   }
+#ifndef _WIN32
+  // Last chance: an unversioned engine name that only exists with a version in it.
+  // Windows releases are renamed to `ziptastic.exe`, so a Linux binary is never
+  // picked there.
+  if (has_separator) {
+    const std::vector<std::string> versioned = versioned_engine_candidates(program);
+    if (!versioned.empty()) return versioned.front();
+  }
+#endif
   return {};
 }
 

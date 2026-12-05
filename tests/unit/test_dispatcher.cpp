@@ -233,6 +233,44 @@ void test_a_windows_shaped_profile_resolves_on_this_platform() {
   fs::remove_all(dir);
 }
 
+#ifndef _WIN32
+void test_a_versioned_engine_resolves_by_the_marker() {
+  // The shipped config says `bin/ziptastic.exe`; sync-binaries writes
+  // `bin/ziptastic-<version>-linux-x86_64` and records it in `bin/ENGINE`. Without
+  // the versioned fallback the first `compress` refused on Linux.
+  const fs::path dir = fs::temp_directory_path() / "heavenzip-versioned-marker";
+  fs::remove_all(dir);
+  fs::create_directories(dir);
+  const fs::path asset = dir / "ziptastic-9.9.9-linux-x86_64";
+  { std::ofstream(asset.string()) << "x"; }
+  { std::ofstream((dir / "ENGINE").string())
+        << "tag      v9.9.9\nasset    ziptastic-9.9.9-linux-x86_64\n"; }
+  // An older engine left beside it must not win just by sorting first.
+  { std::ofstream((dir / "ziptastic-0.1.0-linux-x86_64").string()) << "x"; }
+  CHECK(resolve_program((dir / "ziptastic.exe").string()) == asset.string());
+  CHECK(program_available((dir / "ziptastic.exe").string()));
+  // The configured name still wins when it exists.
+  const fs::path bare = dir / "ziptastic";
+  { std::ofstream(bare.string()) << "x"; }
+  CHECK(resolve_program((dir / "ziptastic.exe").string()) == bare.string());
+  fs::remove_all(dir);
+}
+
+void test_a_versioned_engine_without_a_marker_is_found() {
+  // A hand-placed engine has no bin/ENGINE; the listing is then the only source.
+  const fs::path dir = fs::temp_directory_path() / "heavenzip-versioned-glob";
+  fs::remove_all(dir);
+  fs::create_directories(dir);
+  const fs::path asset = dir / "ziptastic-1.2.3-linux-x86_64";
+  { std::ofstream(asset.string()) << "x"; }
+  CHECK(resolve_program((dir / "ziptastic.exe").string()) == asset.string());
+  CHECK(program_available((dir / "ziptastic").string()));
+  // Anything else is untouched by the engine-specific fallback.
+  CHECK(resolve_program((dir / "other.exe").string()).empty());
+  fs::remove_all(dir);
+}
+#endif
+
 void test_a_plan_spawns_the_resolved_path() {
   const fs::path dir = fs::temp_directory_path() / "heavenzip-resolve-plan";
   fs::create_directories(dir);
@@ -303,6 +341,10 @@ int main(int argc, char** argv) {
       {"reverse defaults to d", test_reverse_defaults_to_the_d_verb},
       {"program availability", test_program_availability_is_checked},
       {"windows-shaped profile resolves", test_a_windows_shaped_profile_resolves_on_this_platform},
+#ifndef _WIN32
+      {"versioned engine resolves by marker", test_a_versioned_engine_resolves_by_the_marker},
+      {"versioned engine resolves without marker", test_a_versioned_engine_without_a_marker_is_found},
+#endif
       {"plan spawns the resolved path", test_a_plan_spawns_the_resolved_path},
       {"shell line quotes spaces", test_shell_line_quotes_spaces},
       {"single step writes to output", test_single_step_plan_writes_straight_to_output},
