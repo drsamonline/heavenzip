@@ -10,6 +10,7 @@
 #include <sstream>
 #include <stdexcept>
 
+#include "heavenzip/dispatcher.hpp"
 #include "heavenzip/runner.hpp"
 
 namespace fs = std::filesystem;
@@ -204,6 +205,16 @@ std::string number(double value) {
   return out.str();
 }
 
+// A manifest records the program the way it was written in the profile
+// (`bin/ziptastic`, or `bin/srep.exe` before the suffix rule), which is relative to
+// the install, not to the directory the user restores in. Anchor it here, at the
+// point of spawning, so the manifest stays portable and the exec still lands.
+void anchor_program(std::vector<std::string>& argv) {
+  if (argv.empty()) return;
+  const std::string anchored = anchored_program(argv.front());
+  if (!anchored.empty()) argv.front() = anchored;
+}
+
 std::string array_of(const std::vector<std::string>& values) {
   std::string out = "[";
   for (std::size_t i = 0; i < values.size(); ++i) {
@@ -236,7 +247,9 @@ RunOutcome run_plan(const Plan& plan) {
 
     RunResult result;
     try {
-      result = run_capture(command.argv, out_log, err_log);
+      std::vector<std::string> argv = command.argv;
+      anchor_program(argv);
+      result = run_capture(argv, out_log, err_log);
     } catch (const std::exception& error) {
       outcome.ok = false;
       outcome.failed_step = command.step;
@@ -395,8 +408,25 @@ std::vector<ReverseStep> read_reverse_plan(const fs::path& manifest) {
   return reverse;
 }
 
-RunOutcome run_reverse(const fs::path& manifest, const fs::path& out) {
-  const std::vector<ReverseStep> steps = read_reverse_plan(manifest);
+RunOutcome run_reverse(const fs::path& manifest, const fs::path& out, const fs::path& container) {
+  std::vector<ReverseStep> steps = read_reverse_plan(manifest);
+  // The manifest names the archive as it was called when it was written. The file
+  // may have been moved or renamed since (a download given a new name is the usual
+  // case), and then every reverse step would be told to read a file that no longer
+  // exists. The container the caller named wins; the recorded name is the archive
+  // the last forward step produced.
+  if (!container.empty() && !steps.empty()) {
+    // `steps` is already in reverse order, so the step that reads the archive is the
+    // first one; its forward `produced` is the archive name the manifest recorded.
+    const std::string recorded = steps.front().produced;
+    if (!recorded.empty() && recorded != container.string()) {
+      for (ReverseStep& step : steps) {
+        for (std::string& token : step.argv) {
+          if (token == recorded) token = container.string();
+        }
+      }
+    }
+  }
   RunOutcome outcome;
   fs::path log_base = manifest.filename();
 
@@ -453,6 +483,7 @@ RunOutcome run_reverse(const fs::path& manifest, const fs::path& out) {
         ? reverse_output
         : manifest.parent_path() / (log_base.string() + "." + command.step + ".reverse.stdout");
     const fs::path err_log = manifest.parent_path() / (log_base.string() + "." + command.step + ".reverse.stderr");
+    anchor_program(command.argv);
     const RunResult result = run_capture(command.argv, out_log, err_log);
     step.exit_code = result.exit_code;
     step.seconds = result.seconds;

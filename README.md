@@ -20,20 +20,22 @@ CHCE orchestrator - chains prebuilt binaries
 
 > **Status: phase 7 done — the plan's phases are complete.** CLI, INI parser,
 > detector, planner, dispatcher, manifest, external-process tier, bench harness and
-> the two reference documents. 10 ctest suites in CI, including a round trip through
+> the two reference documents. 11 ctest suites in CI, including a round trip through
 > the real ziptastic release binary, an end-to-end run of the shipped `config/`
-> against that engine, and a test that the worked example in `docs/PROFILES.md`
-> actually works.
+> against that engine, an installed-layout run from an unrelated directory and
+> through `PATH`, and a test that the worked example in `docs/PROFILES.md` actually
+> works.
 >
 > Classification is by content, never extension: magic bytes for media and
 > archives, then a printable-ratio test that accepts valid UTF-8, so prose in
 > Devanagari is text and a ZIP renamed to `.txt` is still an archive. The read is
 > bounded at 64 KiB.
 >
-> `compress` writes `<input>.hzpkg` and `<input>.hzpipeline`; the manifest records
-> every step's argv **and** the command that reverses it. A step that fails stops
-> the run, keeps its logs, and the manifest is still written with `"ok": false`. A
-> missing binary is refused before the input is touched.
+> `compress` writes `<input>.hzpkg` and `<input>.hzpipeline`; with `--out x.hzpkg`
+> the manifest is `x.hzpipeline`, and the pair can be moved or renamed together.
+> The manifest records every step's argv **and** the command that reverses it. A
+> step that fails stops the run, keeps its logs, and the manifest is still written
+> with `"ok": false`. A missing binary is refused before the input is touched.
 
 ## Quick start
 

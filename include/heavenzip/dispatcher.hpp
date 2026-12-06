@@ -56,6 +56,13 @@ struct Plan {
   std::vector<std::string> notices;
 };
 
+// Where relative programs are also looked for, added by the CLI at startup: the
+// directory holding the executable (a bundle's root), its parent (the repository
+// root above `build/`), and the parent of a `--config` directory. A profile's
+// `bin/ziptastic.exe` and a manifest's `bin/ziptastic` are relative to the install,
+// not to whatever directory the user happens to be standing in.
+void add_program_base(const std::filesystem::path& base);
+
 // True when the program can be found: an explicit path must exist, a bare name is
 // looked up on PATH. Used by the pre-flight check and by `validate`.
 bool program_available(const std::string& program);
@@ -65,6 +72,12 @@ bool program_available(const std::string& program);
 // (`bin/srep.exe` -> `bin/srep` on POSIX; `bin/srep` -> `bin/srep.exe` on
 // Windows). Empty when neither exists. `program_available` is this, non-empty.
 std::string resolve_program(const std::string& program);
+
+// The path to spawn: like `resolve_program`, but a name found relative to an
+// install base is returned anchored (`/opt/heavenzip/bin/ziptastic`), because the
+// process is started from an arbitrary working directory. Manifests keep the
+// relative name; the runner calls this at spawn time.
+std::string anchored_program(const std::string& program);
 
 // Resolve the profile and build the plan. Throws std::runtime_error when the
 // profile does not match the file, or when a step's program cannot be resolved.

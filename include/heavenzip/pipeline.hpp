@@ -63,7 +63,10 @@ struct ReverseStep {
 };
 std::vector<ReverseStep> read_reverse_plan(const std::filesystem::path& manifest);
 
-// Run a manifest's reverse steps, writing the restored file to `out`.
-RunOutcome run_reverse(const std::filesystem::path& manifest, const std::filesystem::path& out);
+// Run a manifest's reverse steps, writing the restored file to `out`. `container`
+// is the payload the caller named; when it differs from the archive the manifest
+// recorded (moved or renamed since), the steps read the caller's file instead.
+RunOutcome run_reverse(const std::filesystem::path& manifest, const std::filesystem::path& out,
+                       const std::filesystem::path& container = {});
 
 }  // namespace heavenzip

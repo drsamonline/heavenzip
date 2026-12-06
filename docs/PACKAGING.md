@@ -137,6 +137,25 @@ brotli's own shared objects, which a self-contained bundle cannot carry; statica
 needs only libc and libm. Its CLI is `-o OUT IN`, which is why the `brotli` profile
 uses `{in}`/`{out}` placeholders rather than the appended-argument convention.
 
+### Every path is relative to the install, not to the caller
+
+The profiles say `bin/ziptastic.exe` and a manifest records `bin/ziptastic`, and
+both are relative to the bundle, not to the directory the user is standing in. The
+CLI therefore registers the install roots at startup — the executable's directory,
+its parent (the repository root above `build/`), and the parent of `--config` — and
+resolves a relative program against them when it is not in the current directory.
+The manifest keeps the relative name, so a package made on one machine restores on
+another where the install lives elsewhere, and the runner anchors the name to a real
+path only at the moment it spawns it. Config discovery uses the executable's real
+path (`/proc/self/exe` on Linux), so `PATH=/opt/heavenzip:$PATH heavenzip compress
+notes.txt` finds `config/` beside the binary. The same rule applies to a payload:
+`decompress` uses the archive the caller named, not the name recorded at
+compression time, so a `.hzpkg`/`.hzpipeline` pair that was moved or renamed
+restores where it now lives. `integration.installed-usage` stages
+that layout and runs both directions from unrelated directories, one through `PATH`;
+before this, both only worked from the bundle root, which is why CI's `cd` into the
+extracted directory hid it.
+
 ### zstd and zpaq are looked up, not bundled
 
 The `zstd` profile names `zstd`, and `zpaq` goes through `bin/zpaq-wrap`; both are

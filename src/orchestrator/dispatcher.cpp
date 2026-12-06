@@ -115,6 +115,31 @@ std::vector<std::string> versioned_engine_candidates(const std::string& program)
 }
 #endif
 
+std::vector<fs::path>& program_bases() {
+  static std::vector<fs::path> bases;
+  return bases;
+}
+
+fs::path absolute_path(const fs::path& path) {
+  std::error_code error;
+  const fs::path full = fs::absolute(path, error);
+  return error ? path : full;
+}
+
+// The suffix and versioned-engine rules applied to `program`, with `base` as the
+// directory to look in. Returns the existing path, or empty.
+std::string find_under(const fs::path& base, const std::string& program) {
+  for (const std::string& candidate : suffix_candidates(program)) {
+    if (fs::exists(base / candidate)) return (base / candidate).string();
+  }
+#ifndef _WIN32
+  const std::vector<std::string> versioned =
+      versioned_engine_candidates((base / program).string());
+  if (!versioned.empty()) return versioned.front();
+#endif
+  return {};
+}
+
 bool exists_on_path(const std::string& program) {
   const char* path = std::getenv("PATH");
   if (path == nullptr) return false;
@@ -157,8 +182,38 @@ std::string resolve_program(const std::string& program) {
   return {};
 }
 
+std::string anchored_program(const std::string& program) {
+  if (program.empty()) return {};
+  const bool has_separator =
+      program.find('/') != std::string::npos || program.find('\\') != std::string::npos;
+  for (const std::string& candidate : suffix_candidates(program)) {
+    if (has_separator) {
+      if (fs::exists(candidate)) return candidate;
+    } else if (exists_on_path(candidate)) {
+      return candidate;
+    }
+  }
+  if (!has_separator) return {};
+  for (const fs::path& base : program_bases()) {
+    const std::string found = find_under(base, program);
+    if (!found.empty()) return found;
+  }
+  return {};
+}
+
 bool program_available(const std::string& program) {
+  if (program.empty()) return false;
+  if (!anchored_program(program).empty()) return true;
+  // An install-relative name is available even when it is not where a spawn would
+  // look from the cwd: `resolve_program` still reports the name's spelling.
   return !resolve_program(program).empty();
+}
+
+void add_program_base(const fs::path& base) {
+  if (base.empty()) return;
+  const fs::path added = absolute_path(base);
+  std::vector<fs::path>& bases = program_bases();
+  if (std::find(bases.begin(), bases.end(), added) == bases.end()) bases.push_back(added);
 }
 
 Plan build_plan(const MasterConfig& master, const Profile& profile, const std::string& profile_name,
@@ -179,7 +234,19 @@ Plan build_plan(const MasterConfig& master, const Profile& profile, const std::s
   plan.found = found.value;
   plan.input = input;
   plan.output = output;
-  plan.manifest = input.string() + ".hzpipeline";
+  // The manifest is named after the payload, not after the input: `x.hzpkg` goes
+  // with `x.hzpipeline`, which is what `decompress x.hzpkg` looks for. Naming it
+  // after the input meant `compress a.txt --out b.hzpkg` wrote `a.txt.hzpipeline`,
+  // and the later `decompress b.hzpkg` reported its manifest missing. With the
+  // default output the two rules agree (`a.txt.hzpkg` + `a.txt.hzpipeline`).
+  std::string manifest = output.string();
+  const std::string payload_suffix = ".hzpkg";
+  if (manifest.size() > payload_suffix.size() &&
+      manifest.compare(manifest.size() - payload_suffix.size(), payload_suffix.size(),
+                       payload_suffix) == 0) {
+    manifest.resize(manifest.size() - payload_suffix.size());
+  }
+  plan.manifest = manifest + ".hzpipeline";
   // Sentinel for "the reverse writes to stdout, so there is no argument to replace".
   constexpr std::size_t kNoReverseOutIndex = static_cast<std::size_t>(-1);
 

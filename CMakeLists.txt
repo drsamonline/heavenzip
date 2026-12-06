@@ -75,6 +75,15 @@ if(HEAVENZIP_BUILD_TESTS)
                    "$<TARGET_FILE:heavenzip>" "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures"
                    "${CMAKE_CURRENT_SOURCE_DIR}")
 
+  # The bundle is used from anywhere, not only from its own root: every program a
+  # profile names is relative to the install, and `decompress` has no config of its
+  # own to find the engine with. This reproduces an installed layout and runs both
+  # commands from unrelated directories, one of them through PATH.
+  add_test(NAME integration.installed-usage
+           COMMAND bash "${CMAKE_CURRENT_SOURCE_DIR}/tests/installed-usage.sh"
+                   "$<TARGET_FILE:heavenzip>" "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures"
+                   "${CMAKE_CURRENT_SOURCE_DIR}")
+
   # Phase 7's exit test: the worked example in docs/PROFILES.md must work.
   add_test(NAME integration.profile-from-docs
            COMMAND bash "${CMAKE_CURRENT_SOURCE_DIR}/tests/profile-from-docs.sh"

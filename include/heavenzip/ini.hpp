@@ -105,6 +105,11 @@ struct MasterConfig {
 // <exe>/../config, <exe>/config. Returns empty if none exists.
 std::filesystem::path find_config_dir(const std::filesystem::path& argv0);
 
+// The file this process was started from, not just what argv0 claims: /proc/self/exe
+// where it exists, otherwise argv0 canonicalized, otherwise a PATH lookup for a bare
+// name. Empty when none of those yields anything.
+std::filesystem::path executable_path(const std::filesystem::path& argv0);
+
 // Split a value into argv tokens on whitespace, honouring "double" and 'single'
 // quotes and backslash escapes inside double quotes.
 std::vector<std::string> split_args(const std::string& value);

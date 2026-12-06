@@ -279,7 +279,7 @@ int do_compress(const fs::path& config_dir, const std::string& input, const std:
     const fs::path restored = plan.output.string() + ".verify";
     std::error_code ec;
     fs::remove(restored, ec);
-    const RunOutcome back = run_reverse(plan.manifest, restored);
+    const RunOutcome back = run_reverse(plan.manifest, restored, plan.output);
     const bool identical = back.ok && same_bytes(plan.input, restored);
     fs::remove(restored, ec);
     if (!identical) {
@@ -319,7 +319,7 @@ int do_decompress(const std::string& container, const std::string& out) {
     return 1;
   }
   const fs::path target = out.empty() ? fs::path(pkg.string() + ".out") : fs::path(out);
-  const RunOutcome outcome = run_reverse(manifest, target);
+  const RunOutcome outcome = run_reverse(manifest, target, pkg);
   if (!outcome.ok) {
     std::cerr << kName << ": reverse step `" << outcome.failed_step << "` failed with exit "
               << outcome.exit_code << "\n";
@@ -528,7 +528,7 @@ int do_autotune(const fs::path& config_dir, const fs::path& input,
     fs::remove(restored, ec);
     RunOutcome back;
     try {
-      back = run_reverse(result->pending_manifest, restored);
+      back = run_reverse(result->pending_manifest, restored, result->pending_output);
     } catch (const std::exception& error) {
       result->ok = false;
       result->note = std::string("cannot verify: ") + error.what();
@@ -892,6 +892,17 @@ int main(int argc, char** argv) {
                  "and beside the binary. Pass --config <dir>.\n";
     return 2;
   }
+
+  // Profiles and manifests name programs relative to the install (`bin/ziptastic.exe`,
+  // `bin/ziptastic`), but the process may be started from anywhere. Register the
+  // install roots so those names resolve — and so `decompress`, which has no config,
+  // can still find the engine the manifest names.
+  const fs::path executable = executable_path(argv[0]);
+  if (!executable.empty()) {
+    add_program_base(executable.parent_path());
+    add_program_base(executable.parent_path().parent_path());
+  }
+  add_program_base(config_dir.parent_path());
 
   const std::string command = args[0];
   try {

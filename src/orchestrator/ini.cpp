@@ -306,6 +306,47 @@ Profile Profile::parse(const std::string& text, const std::string& name_for_erro
   return profile;
 }
 
+fs::path executable_path(const fs::path& argv0) {
+  std::error_code error;
+#ifdef __linux__
+  // The exact file this process was started from, whatever argv0 says. This is what
+  // makes `PATH=/opt/heavenzip:$PATH heavenzip ...` work: argv0 is then just
+  // "heavenzip", and canonicalizing that against the cwd looked for a file that was
+  // never there.
+  const fs::path self = fs::weakly_canonical("/proc/self/exe", error);
+  if (!error && fs::exists(self)) return self;
+#endif
+  if (argv0.has_parent_path()) {
+    const fs::path canonical = fs::weakly_canonical(argv0, error);
+    if (!error) return canonical;
+    return argv0;
+  }
+  // No /proc, and the name carries no directory: repeat the shell's PATH lookup.
+  const char* path = std::getenv("PATH");
+  if (path == nullptr) return {};
+#ifdef _WIN32
+  const char separator = ';';
+#else
+  const char separator = ':';
+#endif
+  std::string directories(path);
+  std::size_t start = 0;
+  while (start <= directories.size()) {
+    const std::size_t end = directories.find(separator, start);
+    const std::string entry = directories.substr(start, end - start);
+    if (!entry.empty()) {
+      const fs::path candidate = fs::path(entry) / argv0;
+      if (fs::exists(candidate)) {
+        const fs::path canonical = fs::weakly_canonical(candidate, error);
+        return error ? candidate : canonical;
+      }
+    }
+    if (end == std::string::npos) break;
+    start = end + 1;
+  }
+  return {};
+}
+
 fs::path find_config_dir(const fs::path& argv0) {
   if (const char* env = std::getenv("HEAVENZIP_CONFIG"); env != nullptr && *env != '\0') {
     return env;
@@ -313,9 +354,8 @@ fs::path find_config_dir(const fs::path& argv0) {
   const fs::path cwd_config = "config";
   if (fs::is_directory(cwd_config)) return cwd_config;
 
-  std::error_code error;
-  const fs::path exe = fs::weakly_canonical(argv0, error);
-  if (!error) {
+  const fs::path exe = executable_path(argv0);
+  if (!exe.empty()) {
     for (const fs::path& candidate : {exe.parent_path().parent_path() / "config",
                                       exe.parent_path() / "config"}) {
       if (fs::is_directory(candidate)) return candidate;
