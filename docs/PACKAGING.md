@@ -151,7 +151,14 @@ path (`/proc/self/exe` on Linux), so `PATH=/opt/heavenzip:$PATH heavenzip compre
 notes.txt` finds `config/` beside the binary. The same rule applies to a payload:
 `decompress` uses the archive the caller named, not the name recorded at
 compression time, so a `.hzpkg`/`.hzpipeline` pair that was moved or renamed
-restores where it now lives. `integration.installed-usage` stages
+restores where it now lives. An archive written before the manifest was named
+after the payload (an older build wrote `a.txt.hzpipeline` for `--out b.hzpkg`)
+still restores: the payload's directory is searched for the manifest that records
+it. That fallback is the one place a manifest is found by something other than
+its own name, and it refuses to guess when two manifests claim the same payload.
+It matches the payload name the manifest recorded, so renaming the payload of a
+legacy archive as well as its manifest is not covered: the manifest name is the
+only link such a pair still has. `integration.installed-usage` stages
 that layout and runs both directions from unrelated directories, one through `PATH`;
 before this, both only worked from the bundle root, which is why CI's `cd` into the
 extracted directory hid it.

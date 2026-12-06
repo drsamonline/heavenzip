@@ -84,6 +84,12 @@ if(HEAVENZIP_BUILD_TESTS)
                    "$<TARGET_FILE:heavenzip>" "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures"
                    "${CMAKE_CURRENT_SOURCE_DIR}")
 
+  # Archives from before the `--out` naming fix: the manifest was named after the
+  # input, so it is found by the payload it records instead of by its own name.
+  add_test(NAME integration.legacy-manifest
+           COMMAND bash "${CMAKE_CURRENT_SOURCE_DIR}/tests/legacy-manifest.sh"
+                   "$<TARGET_FILE:heavenzip>" "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures")
+
   # Phase 7's exit test: the worked example in docs/PROFILES.md must work.
   add_test(NAME integration.profile-from-docs
            COMMAND bash "${CMAKE_CURRENT_SOURCE_DIR}/tests/profile-from-docs.sh"

@@ -1,0 +1,21 @@
+{
+  "ok": true,
+  "profile": "plain",
+  "input": "note.txt",
+  "output": "archived.hzpkg",
+  "steps": [
+    {
+      "step": "copy",
+      "argv": ["cp", "note.txt", "archived.hzpkg"],
+      "reverse": ["cp", "archived.hzpkg", "note.txt"],
+      "reverse_out_prefix": "",
+      "reverse_out_index": 2,
+      "stdout_to_output": false,
+      "produced": "archived.hzpkg",
+      "ok_exit": [0],
+      "exit_code": 0,
+      "seconds": 0.01
+    }
+  ],
+  "skipped": []
+}

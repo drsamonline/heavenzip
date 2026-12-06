@@ -20,11 +20,11 @@ CHCE orchestrator - chains prebuilt binaries
 
 > **Status: phase 7 done — the plan's phases are complete.** CLI, INI parser,
 > detector, planner, dispatcher, manifest, external-process tier, bench harness and
-> the two reference documents. 11 ctest suites in CI, including a round trip through
+> the two reference documents. 12 ctest suites in CI, including a round trip through
 > the real ziptastic release binary, an end-to-end run of the shipped `config/`
 > against that engine, an installed-layout run from an unrelated directory and
-> through `PATH`, and a test that the worked example in `docs/PROFILES.md` actually
-> works.
+> through `PATH`, an archive from an older build whose manifest is named after its
+> input, and a test that the worked example in `docs/PROFILES.md` actually works.
 >
 > Classification is by content, never extension: magic bytes for media and
 > archives, then a printable-ratio test that accepts valid UTF-8, so prose in

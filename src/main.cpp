@@ -295,6 +295,45 @@ int do_compress(const fs::path& config_dir, const std::string& input, const std:
   return 0;
 }
 
+// Older heavenzip named the manifest after the *input*, so `compress a.txt --out
+// b.hzpkg` wrote `a.txt.hzpipeline` and a later `decompress b.hzpkg` looked for a
+// manifest that was never written. Those archives still restore: the manifest
+// records the payload each step produced, so the payload's own directory can be
+// searched for the manifest that names it. An exact path match wins; a unique
+// filename match is accepted because the pair may have been moved since; two
+// manifests claiming the same name are not guessed between.
+fs::path find_manifest_for(const fs::path& pkg) {
+  const fs::path dir = pkg.has_parent_path() ? pkg.parent_path() : fs::path(".");
+  const fs::path wanted = pkg.lexically_normal();
+  std::error_code error;
+  fs::path by_name;
+  fs::path by_path;
+  int name_matches = 0;
+  int path_matches = 0;
+  for (fs::directory_iterator it(dir, error), end; !error && it != end; it.increment(error)) {
+    const fs::path candidate = it->path();
+    if (candidate.extension() != ".hzpipeline") continue;
+    std::vector<ReverseStep> steps;
+    try {
+      steps = read_reverse_plan(candidate);
+    } catch (const std::exception&) {
+      continue;  // unreadable, or not a manifest: not this archive's.
+    }
+    if (steps.empty() || steps.front().produced.empty()) continue;
+    const fs::path produced = fs::path(steps.front().produced).lexically_normal();
+    if (produced == wanted) {
+      by_path = candidate;
+      ++path_matches;
+    }
+    if (produced.filename() == pkg.filename()) {
+      by_name = candidate;
+      ++name_matches;
+    }
+  }
+  if (path_matches == 1) return by_path;
+  return name_matches == 1 ? by_name : fs::path();
+}
+
 int do_decompress(const std::string& container, const std::string& out) {
   const fs::path pkg = container;
   if (!fs::exists(pkg)) {
@@ -312,6 +351,14 @@ int do_decompress(const std::string& container, const std::string& out) {
   fs::path manifest = base + ".hzpipeline";
   if (!fs::exists(manifest) && fs::exists(pkg.string() + ".hzpipeline")) {
     manifest = pkg.string() + ".hzpipeline";  // tolerate the other spelling
+  }
+  if (!fs::exists(manifest)) {
+    const fs::path legacy = find_manifest_for(pkg);
+    if (!legacy.empty()) {
+      manifest = legacy;
+      std::cerr << kName << ": using " << manifest.string()
+                << " (an older build named the manifest after the input, not the payload)\n";
+    }
   }
   if (!fs::exists(manifest)) {
     std::cerr << kName << ": " << manifest.string()
