@@ -302,14 +302,21 @@ int do_compress(const fs::path& config_dir, const std::string& input, const std:
 // searched for the manifest that names it. An exact path match wins; a unique
 // filename match is accepted because the pair may have been moved since; two
 // manifests claiming the same name are not guessed between.
+//
+// If both the payload and the manifest were renamed, no manifest names the file
+// the caller asked for. Then a single manifest whose recorded payload is gone is
+// the only record left, so it is used; two or more such orphans are refused, since
+// picking one would be a guess.
 fs::path find_manifest_for(const fs::path& pkg) {
   const fs::path dir = pkg.has_parent_path() ? pkg.parent_path() : fs::path(".");
   const fs::path wanted = pkg.lexically_normal();
   std::error_code error;
   fs::path by_name;
   fs::path by_path;
+  fs::path orphan;
   int name_matches = 0;
   int path_matches = 0;
+  int orphan_matches = 0;
   for (fs::directory_iterator it(dir, error), end; !error && it != end; it.increment(error)) {
     const fs::path candidate = it->path();
     if (candidate.extension() != ".hzpipeline") continue;
@@ -329,9 +336,19 @@ fs::path find_manifest_for(const fs::path& pkg) {
       by_name = candidate;
       ++name_matches;
     }
+    std::error_code missing;
+    const bool payload_present =
+        fs::exists(produced, missing) ||
+        (produced.is_relative() && fs::exists(candidate.parent_path() / produced, missing));
+    if (!payload_present) {
+      orphan = candidate;
+      ++orphan_matches;
+    }
   }
   if (path_matches == 1) return by_path;
-  return name_matches == 1 ? by_name : fs::path();
+  if (name_matches == 1) return by_name;
+  if (name_matches == 0 && path_matches == 0 && orphan_matches == 1) return orphan;
+  return fs::path();
 }
 
 int do_decompress(const std::string& container, const std::string& out) {

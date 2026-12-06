@@ -7,6 +7,10 @@
 # for a manifest naming it. The fixture is that old layout: a manifest named after
 # its input, beside a payload with a different name.
 #
+# If the payload was renamed as well, no manifest names the file the caller asked
+# for; a single manifest whose recorded payload is gone is then the only record
+# left, so it is used. Two such orphans are refused rather than guessed between.
+#
 #   tests/legacy-manifest.sh <path-to-heavenzip> <fixtures-dir>
 set -euo pipefail
 
@@ -45,6 +49,26 @@ cp "$MANIFEST" "$WORK/ambiguous/one.hzpipeline"
 cp "$MANIFEST" "$WORK/ambiguous/two.hzpipeline"
 if ( cd "$WORK/ambiguous" && "$BIN" decompress archived.hzpkg --out out.txt > /dev/null 2>&1 ); then
   echo "FAIL: two manifests claimed the same payload and one was chosen anyway"
+  exit 1
+fi
+
+echo "-- a legacy archive whose payload was renamed too, with one manifest left"
+mkdir -p "$WORK/renamed"
+cp "$PAYLOAD" "$WORK/renamed/renamed.hzpkg"
+cp "$MANIFEST" "$WORK/renamed/moved.hzpipeline"
+( cd "$WORK/renamed" && "$BIN" decompress renamed.hzpkg --out out.txt 2> "$WORK/renamed-note" )
+cmp "$WORK/renamed/out.txt" "$PAYLOAD" ||
+  { echo "FAIL: the lone manifest recording a payload that is gone was not used"; exit 1; }
+grep -q 'moved.hzpipeline' "$WORK/renamed-note" ||
+  { echo "FAIL: the run did not report which manifest it used"; exit 1; }
+
+echo "-- two orphan manifests are refused, not guessed between"
+mkdir -p "$WORK/orphans"
+cp "$PAYLOAD" "$WORK/orphans/renamed.hzpkg"
+cp "$MANIFEST" "$WORK/orphans/one.hzpipeline"
+cp "$MANIFEST" "$WORK/orphans/two.hzpipeline"
+if ( cd "$WORK/orphans" && "$BIN" decompress renamed.hzpkg --out out.txt > /dev/null 2>&1 ); then
+  echo "FAIL: two manifests recorded absent payloads and one was chosen anyway"
   exit 1
 fi
 

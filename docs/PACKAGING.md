@@ -156,9 +156,10 @@ after the payload (an older build wrote `a.txt.hzpipeline` for `--out b.hzpkg`)
 still restores: the payload's directory is searched for the manifest that records
 it. That fallback is the one place a manifest is found by something other than
 its own name, and it refuses to guess when two manifests claim the same payload.
-It matches the payload name the manifest recorded, so renaming the payload of a
-legacy archive as well as its manifest is not covered: the manifest name is the
-only link such a pair still has. `integration.installed-usage` stages
+It matches the payload name the manifest recorded, and when the payload was
+renamed as well — leaving no manifest that names the file the caller asked for —
+a single manifest whose recorded payload is gone is accepted as the only record
+left, while two or more such orphans are refused rather than guessed between. `integration.installed-usage` stages
 that layout and runs both directions from unrelated directories, one through `PATH`;
 before this, both only worked from the bundle root, which is why CI's `cd` into the
 extracted directory hid it.
