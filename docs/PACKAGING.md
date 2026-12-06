@@ -159,7 +159,9 @@ its own name, and it refuses to guess when two manifests claim the same payload.
 It matches the payload name the manifest recorded, and when the payload was
 renamed as well — leaving no manifest that names the file the caller asked for —
 a single manifest whose recorded payload is gone is accepted as the only record
-left, while two or more such orphans are refused rather than guessed between. `integration.installed-usage` stages
+left, while two or more such orphans are refused rather than guessed between.
+Those tiers, and the refusal at each, are pinned by `unit.manifest-lookup`, which
+writes real manifests into a temporary directory and calls the lookup directly. `integration.installed-usage` stages
 that layout and runs both directions from unrelated directories, one through `PATH`;
 before this, both only worked from the bundle root, which is why CI's `cd` into the
 extracted directory hid it.

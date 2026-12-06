@@ -48,6 +48,13 @@ if(HEAVENZIP_BUILD_TESTS)
   add_test(NAME unit.dispatcher COMMAND unit_dispatcher "${CMAKE_CURRENT_SOURCE_DIR}/config"
                                                      "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures")
 
+  # The legacy manifest fallback's tiers: exact path, then unique filename, then a
+  # lone orphan, with a refusal at each tier. `integration.legacy-manifest` exercises
+  # the same code through the CLI; this one pins the ordering cheaply.
+  add_executable(unit_manifest_lookup tests/unit/test_manifest_lookup.cpp)
+  target_link_libraries(unit_manifest_lookup PRIVATE heavenzip_core)
+  add_test(NAME unit.manifest-lookup COMMAND unit_manifest_lookup)
+
   # The phase-0 exit test, run as a test so it cannot rot: `heavenzip validate`
   # must succeed against the config this repository ships.
   add_test(NAME cli.validate COMMAND heavenzip validate --config "${CMAKE_CURRENT_SOURCE_DIR}/config")

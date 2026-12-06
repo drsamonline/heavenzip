@@ -503,4 +503,62 @@ RunOutcome run_reverse(const fs::path& manifest, const fs::path& out, const fs::
   return outcome;
 }
 
+// Older heavenzip named the manifest after the *input*, so `compress a.txt --out
+// b.hzpkg` wrote `a.txt.hzpipeline` and a later `decompress b.hzpkg` looked for a
+// manifest that was never written. Those archives still restore: the manifest
+// records the payload each step produced, so the payload's own directory can be
+// searched for the manifest that names it.
+//
+// The tiers are ordered by how much the evidence says: an exact path match wins
+// over a filename match (the pair may have been moved, so the name is weaker); a
+// filename match wins over the orphan guess. A manifest whose recorded payload no
+// longer exists is an orphan: when the payload and the manifest were *both*
+// renamed, no manifest names the file the caller asked for and a lone orphan is the
+// only record left. Two claimants at the consulted tier are never chosen between.
+fs::path find_manifest_for(const fs::path& pkg) {
+  const fs::path dir = pkg.has_parent_path() ? pkg.parent_path() : fs::path(".");
+  const fs::path wanted = pkg.lexically_normal();
+  std::error_code error;
+  fs::path by_name;
+  fs::path by_path;
+  fs::path orphan;
+  int name_matches = 0;
+  int path_matches = 0;
+  int orphan_matches = 0;
+  for (fs::directory_iterator it(dir, error), end; !error && it != end; it.increment(error)) {
+    const fs::path candidate = it->path();
+    if (candidate.extension() != ".hzpipeline") continue;
+    std::vector<ReverseStep> steps;
+    try {
+      steps = read_reverse_plan(candidate);
+    } catch (const std::exception&) {
+      continue;  // unreadable, or not a manifest: not this archive's.
+    }
+    if (steps.empty() || steps.front().produced.empty()) continue;
+    const fs::path produced = fs::path(steps.front().produced).lexically_normal();
+    if (produced == wanted) {
+      by_path = candidate;
+      ++path_matches;
+    }
+    if (produced.filename() == pkg.filename()) {
+      by_name = candidate;
+      ++name_matches;
+    }
+    // Both spellings count as present: a manifest commonly records the payload
+    // relative to itself, and the caller's cwd is not necessarily that directory.
+    std::error_code missing;
+    const bool payload_present =
+        fs::exists(produced, missing) ||
+        (produced.is_relative() && fs::exists(candidate.parent_path() / produced, missing));
+    if (!payload_present) {
+      orphan = candidate;
+      ++orphan_matches;
+    }
+  }
+  if (path_matches == 1) return by_path;
+  if (name_matches == 1) return by_name;
+  if (name_matches == 0 && path_matches == 0 && orphan_matches == 1) return orphan;
+  return fs::path();
+}
+
 }  // namespace heavenzip

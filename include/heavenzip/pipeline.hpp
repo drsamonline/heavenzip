@@ -69,4 +69,13 @@ std::vector<ReverseStep> read_reverse_plan(const std::filesystem::path& manifest
 RunOutcome run_reverse(const std::filesystem::path& manifest, const std::filesystem::path& out,
                        const std::filesystem::path& container = {});
 
+// The manifest for a payload, found by what the manifest records rather than by its
+// own name — the fallback for archives written when the manifest was named after
+// the input. Three tiers, strongest evidence first: a manifest whose recorded
+// payload path is exactly `pkg`; a unique manifest recording the same payload
+// filename; and, when neither finds anything, a single manifest whose recorded
+// payload no longer exists (the pair was renamed). Ambiguity at any tier that is
+// actually consulted returns an empty path rather than a guess.
+std::filesystem::path find_manifest_for(const std::filesystem::path& pkg);
+
 }  // namespace heavenzip
