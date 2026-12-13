@@ -2,7 +2,7 @@
 
 <!-- visual:start -->
 <p align="center">
-  <img src="assets/readme/card.svg" alt="heavenzip — The CHCE orchestrator — chains prebuilt compression binaries into one pipeline." width="100%">
+  <img src="assets/readme/card.svg" alt="heavenzip: The CHCE orchestrator - chains prebuilt compression binaries into one pipeline." width="100%">
 </p>
 <!-- visual:end -->
 
