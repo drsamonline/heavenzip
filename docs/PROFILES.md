@@ -229,7 +229,7 @@ and the `srep` and `paq8px` steps stay optional.
 The shipped profiles name Windows-shaped binaries — `bin/srep.exe`,
 `bin/paq8px.exe`, `bin/precomp.exe`, `bin/xz.exe`, `bin/zstd.exe` — because that
 is where the shelf came from, while a Linux release of the engine is
-`ziptastic-1.4.2-linux-x86_64`. Nothing used to bridge that, so a profile was
+`ziptastic-1.5.0-linux-x86_64`. Nothing used to bridge that, so a profile was
 correct on one platform and a refusal on the other.
 
 The path is resolved, in this order:
@@ -244,7 +244,7 @@ first, so an explicit path that exists is never second-guessed, and the manifest
 still records the name the profile used — the argv shows what actually ran.
 
 One thing this does not do: the engine's release asset is
-`ziptastic-1.4.2-linux-x86_64`, which is neither `ziptastic` nor `ziptastic.exe`.
+`ziptastic-1.5.0-linux-x86_64`, which is neither `ziptastic` nor `ziptastic.exe`.
 `bin/ENGINE` records the tag and asset, and `syc.ini`'s `ziptastic_bin` must name
 the file that is there — a symlink or the full name. Suffix resolution is a
 convenience for the shelf, not a substitute for a correct path.

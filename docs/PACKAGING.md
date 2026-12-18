@@ -45,7 +45,7 @@ Three groups still cannot ship, and they are the ones that matter here:
 
 | tool | licence | may run | may ship | verdict |
 |---|---|---|---|---|
-| **ziptastic** | MIT (this fleet) | yes | yes | already shipped by `sync-binaries`; the only binary in a default release |
+| **ziptastic** | MIT (this fleet) | yes | yes | already shipped by `sync-binaries`; the engine every profile ends with |
 | **preflate** | Apache-2.0 | yes | **yes** | the cheapest to ship: permissive, needs only its `LICENSE` and a provenance note. No prebuilt release exists upstream, so shipping means building it per platform — a build-and-publish job, not a licence question |
 | **paq8px** | GPL-2.0 | yes | **yes, as a separate program** | may go in `tools/paq8px/` with the GPL text and a source offer. Never inside ziptastic. A large CM compressor; ship only if a release binary is worth maintaining |
 | **srep** | **Bulat Ziganshin's, all rights reserved** | yes, if the user supplies it | **no** | `old/srep-main/…/srep.cpp` says "Copyright (C) 2009-2014 Bulat Ziganshin. All rights reserved." with no licence file. It is his private project; the licence is his to grant and **we do not hold it**. The bundle ships it with source and this notice; that inclusion is a publisher's decision, recorded here rather than assumed. `HCS/LICENSES/sources/srep-HEADER.txt` is the evidence; the outreach tracked in `docs/PERMISSIONS.md` is the only path to changing this |
@@ -228,6 +228,7 @@ check that does not try to run it.
 
 ## What this does not change
 
-No code, no profile, no `bin/` content. The release is unchanged: ziptastic only.
+No code, no profile, no `bin/` content. The release carries the engine and the
+bundled programs listed above, each under its own licence.
 This file exists so the next session does not have to work out the same answer
 from three documents that disagreed.

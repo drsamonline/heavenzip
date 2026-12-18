@@ -190,7 +190,7 @@ heavenzip --help
 - `include/heavenzip/ini.hpp` — exposes `Ini::load(path) -> Ini`
 
 **Tests:**
-- Parse the three shipped profiles and the master config; assert every key is present.
+- Parse all 18 shipped profiles (`config/profiles/*.ini`, listed in `config/syc.ini`) and the master config; assert every key is present.
 - Malformed INI (missing `[route]`, missing `pipeline`) errors out with a clear message.
 - Round-trip: parse → serialize → parse gives identical structure.
 

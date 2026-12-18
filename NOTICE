@@ -62,11 +62,12 @@ day it does.
 
 ## What is in this repository that heavenzip did not write
 
-`bin/` holds one compiled binary, committed by the `sync-binaries` workflow:
+`bin/` holds the engine, committed by the `sync-binaries` workflow, alongside
+the other bundled tools listed in `bin/README.md`:
 
 | File | What it is | Licence |
 |---|---|---|
-| `bin/ziptastic-1.4.2-linux-x86_64` | the CHCE engine, built and released by `drsamonline/ziptastic` | MIT (same fleet) |
+| `bin/ziptastic-1.5.0-linux-x86_64` | the CHCE engine, built and released by `drsamonline/ziptastic` | MIT (same fleet) |
 | `bin/ENGINE` | a four-line record of the tag, asset, SHA-256 and fetch date | — |
 
 That binary contains third-party code — xz/liblzma, preflate, libbsc, libzpaq,
@@ -83,13 +84,16 @@ carries the per-tool verdict:
   redistributable in any form — and every commercial or unlicensed tool on the
   shelf.
 
-A default release contains `ziptastic` and nothing else.
+A default release carries the engine and the other bundled programs that the
+shipped profiles name, each as a separate program with its own licence and, where
+required, its source. The `srep` and `paq8px` steps are optional, so a bundle
+without them still runs.
 
 ## Two things a reader should know
 
 - **`bin/` is not a licence-free zone.** The `.gitignore` here lists
   `bin/ziptastic`, `bin/srep`, `bin/paq8px` and `bin/preflate` — but the file
-  actually committed is `ziptastic-1.4.2-linux-x86_64`, which none of those
+  actually committed is `ziptastic-1.5.0-linux-x86_64`, which none of those
   patterns match. The binary is in git, deliberately (that is what
   `sync-binaries` commits), and `docs/TOOL_MANIFEST.md`'s "`bin/` stays empty in
   the repository" describes an intention this repository does not follow. Both
