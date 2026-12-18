@@ -29,8 +29,10 @@ urge to add an LZ parser or entropy coder here, stop — that belongs in
 - **No vendored sources.** heavenzip has no `vendor/` directory. It only
   knows about binaries under `bin/`.
 - **No git subtree.** heavenzip does not pull from HCS or ziptastic repos.
-- **Binaries are downloaded.** `bin/ziptastic.exe` etc. arrive via
-  `.github/workflows/sync-binaries.yml` from the ziptastic release page.
+- **Binaries are downloaded.** The engine arrives via
+  `.github/workflows/sync-binaries.yml` from the ziptastic release page; the other
+  bundled tools are built or staged by `.github/workflows/build-tools.yml`. See
+  `bin/README.md`.
 - **PowerShell-compatible CLI.** On Windows it must run from a plain
   PowerShell prompt with no environment setup.
 - **Offline at runtime.** Once `bin/` is populated, no network calls.
@@ -49,14 +51,10 @@ heavenzip/
 ├── AGENT_PROMPT.md            ← this file
 ├── CMakeLists.txt
 ├── README.md
-├── bin/                       ← populated by sync-binaries workflow
-│   └── .gitkeep
+├── bin/                       ← engine fetched by sync-binaries; other tools built by build-tools (see bin/README.md)
 ├── config/
 │   ├── syc.ini                ← master config (already present)
-│   └── profiles/
-│       ├── text.ini           ← already present
-│       ├── media.ini          ← already present
-│       └── max-ratio.ini      ← already present
+│   └── profiles/              ← 18 shipped profiles (.ini), listed in syc.ini
 ├── include/heavenzip/
 │   ├── ini.hpp
 │   ├── detector.hpp
@@ -85,13 +83,13 @@ heavenzip/
 
 ```ini
 [general]
-version = 0.1.0
+version = 1.0.0
 log_level = info
 ziptastic_bin = bin/ziptastic.exe
 
 [profiles]
-default = text
-available = text, media, max-ratio
+default = plain
+available = plain, strong, text, media, max-ratio, max-deflate, max-ratio-7z, freearc-9b, freearc, fa-p, audio, bmp, fa-precomp-srep-zstd, sevenzip, zstd, xz, gzip, zpaq
 ```
 
 `config/profiles/<name>.ini` (per-profile):

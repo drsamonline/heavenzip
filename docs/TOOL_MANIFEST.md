@@ -102,13 +102,14 @@ not for aggregating, and it contradicted `BUNDLING.md` on the next page.
 
 ## What is worth adding to the profiles
 
-1. **ECT as a stage for archives containing DEFLATE.** Apache-2.0, so unlike
-   everything else here it can ship. It is the only tool in this collection that
-   both improves ratio and can legally be redistributed.
-2. **A `cd-image` profile** — ECM strips ~12% of every 2352-byte CD sector as
-   computable ECC before compression. GPL, so user-supplied; but the technique is
-   ECMA-130 and ziptastic can implement it natively later, at which point the
-   profile stops needing an external binary at all.
+1. **ECT as a stage for archives containing DEFLATE.** Apache-2.0, so it can ship.
+   It is not in `bin/` yet. `precomp` (Apache-2.0) and `xz` (0BSD), already in
+   `bin/`, can ship for the same reason.
+2. **A `cd-image` profile (not shipped)** — no such profile is in `config/syc.ini`,
+   and no ECM or ECM3 binary is in `bin/`. ECM strips ~12% of every 2352-byte CD
+   sector as computable ECC before compression. GPL, so the user must supply it;
+   the technique is ECMA-130 and ziptastic can implement it natively later, at
+   which point the profile stops needing an external binary at all.
 3. **CCM / nanozip as CM alternatives** to paq8px in `max-ratio`, for users who
    cannot or will not run a GPL tool. Both are user-supplied.
 
