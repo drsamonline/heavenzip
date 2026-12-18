@@ -108,11 +108,12 @@ here after every phase; it was not, and the prose above drifted away from it).
 
 ## What ships
 
-A default release carries ziptastic, fetched by `sync-binaries`. The shipped
-profiles also name `srep`, `paq8px`, `precomp`, `xz`, `zstd`, `gzip`, and the
-`7z-wrap`, `arc-wrap` and `zpaq-wrap` adapters; the decision on which of those a
-release may ever include, and what a profile does when one is absent, is written
-down in [docs/PACKAGING.md](docs/PACKAGING.md).
+A release bundle carries the engine, fetched by `sync-binaries`, and the other
+programs the shipped profiles name in `bin/` (`precomp`, `xz`, `7z-wrap`,
+`arc-wrap`, `zpaq-wrap`); `gzip` and the `zstd` profile use tools on `PATH`. The
+bundle also includes `srep` and `paq8px` with their source, as
+[docs/PACKAGING.md](docs/PACKAGING.md) records; every step that names them is
+optional, so a bundle without them still runs.
 
 ## Profile catalog
 

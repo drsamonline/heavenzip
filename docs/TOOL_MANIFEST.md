@@ -73,8 +73,9 @@ asked twice with different answers, which is worse than not asking it.
 - **srep** — `text`, `max-ratio`, `max-deflate`, `max-ratio-7z`, `freearc-9b`,
   `fa-p`, `fa-precomp-srep-zstd`. Not in `bin/`; every step that names it is
   `optional`, so the chain still runs without it. All rights reserved, no licence
-  file, not redistributable in any form. The profiles that use it are instructions
-  to a user who already has it; a release may never bundle it.
+  file: there is no permission to redistribute it. The release workflow builds it
+  and ships it with its source and notice, which `docs/PACKAGING.md` records as a
+  publisher's decision, not a licence position. No profile may depend on it.
   `HCS/LICENSES/sources/srep-HEADER.txt` is the evidence.
 - **paq8px** — `strong`, `max-ratio`. Not in `bin/`; both steps are `optional`.
   GPL-2+. It may ship as a separate program with its licence text and source, in
