@@ -67,20 +67,33 @@ asked twice with different answers, which is worse than not asking it.
 
 ## The shipped profiles and what they need
 
-`config/profiles/max-ratio.ini` chains **`srep` + `paq8px`** and `text.ini` chains
-**`srep`**; `media.ini` routes to **the engine**, which links preflate itself.
-None of the three external binaries is in `bin/`, and every step that names one is
-`optional`, so the chain still runs without it.
+`config/syc.ini` lists 18 profiles. The programs they name:
 
-- **srep** — all rights reserved, no licence file, not redistributable in any
-  form. The profiles that use it are instructions to a user who already has it;
-  a release may never bundle it. `HCS/LICENSES/sources/srep-HEADER.txt` is the
-  evidence.
-- **paq8px** — GPL-2+. It may ship as a separate program with its licence text
-  and source, in `tools/paq8px/`. It may not be linked into ziptastic, which is
-  the line `ziptastic`'s plugin ABI exists to hold.
-- **preflate** — Apache-2.0, the cheapest of the three to ship: permissive, and
-  only needs a build step, which heavenzip does not do for itself.
+- **ziptastic** — `plain`, `text`, `media`, `bmp`. The engine, in `bin/`.
+- **srep** — `text`, `max-ratio`, `max-deflate`, `max-ratio-7z`, `freearc-9b`,
+  `fa-p`, `fa-precomp-srep-zstd`. Not in `bin/`; every step that names it is
+  `optional`, so the chain still runs without it. All rights reserved, no licence
+  file, not redistributable in any form. The profiles that use it are instructions
+  to a user who already has it; a release may never bundle it.
+  `HCS/LICENSES/sources/srep-HEADER.txt` is the evidence.
+- **paq8px** — `strong`, `max-ratio`. Not in `bin/`; both steps are `optional`.
+  GPL-2+. It may ship as a separate program with its licence text and source, in
+  `tools/paq8px/`. It may not be linked into ziptastic, which is the line
+  `ziptastic`'s plugin ABI exists to hold.
+- **precomp** — `max-deflate`, `max-ratio-7z`, `fa-p`, `fa-precomp-srep-zstd`.
+  In `bin/`; Apache-2.0.
+- **xz** — `max-deflate`, `freearc-9b`, `fa-p`, `audio`, `xz`. In `bin/`; 0BSD.
+- **zstd** — `fa-precomp-srep-zstd` uses `bin/zstd.exe`; the `zstd` profile uses
+  `zstd` on `PATH`.
+- **gzip** — the `gzip` profile uses `gzip` on `PATH`.
+- **7z-wrap** — `sevenzip`, `max-ratio-7z`. In `bin/`; MIT adapter around
+  `7z`/`unarc` (LGPL-2.1 with the unRAR restriction).
+- **arc-wrap** — `freearc`. In `bin/`; MIT adapter around FreeArc's `arc`/`unarc`
+  (GPL-2.0).
+- **zpaq-wrap** — `zpaq`. In `bin/`; MIT adapter that finds zpaq on `PATH` or
+  beside itself.
+- **preflate** — no profile names it. `media` routes to the engine, which links
+  preflate itself. Apache-2.0.
 
 An earlier version of this file said redistributing paq8px "inside an MIT
 project's release would make that release GPL". That is the rule for *linking*,

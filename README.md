@@ -108,10 +108,11 @@ here after every phase; it was not, and the prose above drifted away from it).
 
 ## What ships
 
-A default release carries one binary: ziptastic, fetched by `sync-binaries`. The
-shipped profiles name three more — `srep`, `preflate`, `paq8px` — and the decision
-on which of those a release may ever include, and what a profile does when one is
-absent, is written down in [docs/PACKAGING.md](docs/PACKAGING.md).
+A default release carries ziptastic, fetched by `sync-binaries`. The shipped
+profiles also name `srep`, `paq8px`, `precomp`, `xz`, `zstd`, `gzip`, and the
+`7z-wrap`, `arc-wrap` and `zpaq-wrap` adapters; the decision on which of those a
+release may ever include, and what a profile does when one is absent, is written
+down in [docs/PACKAGING.md](docs/PACKAGING.md).
 
 ## Profile catalog
 
@@ -127,8 +128,19 @@ without srep. `heavenzip list-profiles` prints the current list.
 | `media` | `media` | ziptastic `-9` (the engine links preflate) | photos, PDFs, audio |
 | `strong` | `any` | paq8px `-8` (optional) | strongest shippable path |
 | `max-ratio` | `any` | srep `-m5f` (optional) → paq8px `-8` (optional) | last resort, slow and small |
-| `max-deflate` | `media` | precomp → srep (optional) → xz `-9` | DEFLATE streams inside containers |
-| `zstd`, `xz`, `gzip`, `zpaq`, `sevenzip`, `freearc` | `any` | that tool | alternate terminal compressors |
+| `max-deflate` | `media` | precomp → srep `-m3f` (optional) → xz `-9` | DEFLATE streams inside containers |
+| `max-ratio-7z` | `media` | precomp → srep `-m3f` (optional) → 7z | DEFLATE streams with a 7-Zip tail |
+| `freearc-9b` | `any` | srep `-m5f` (optional) → xz `-9` | FreeArc's `9b` chain |
+| `fa-p` | `media` | precomp → srep `-m3f` (optional) → xz `-9` | FreeArc's `#p` chain |
+| `fa-precomp-srep-zstd` | `media` | precomp → srep `-m3f` (optional) → zstd `-22` | FreeArc's precomp + srep + zstd chain |
+| `audio` | `wav` | xz `--delta=dist=2 --lzma2=preset=9` | integer PCM WAV audio |
+| `bmp` | `bmp` | ziptastic `-9` | uncompressed BMP bitmaps |
+| `sevenzip` | `any` | 7z-wrap | 7-Zip, through the adapter |
+| `freearc` | `any` | arc-wrap | FreeArc, through the adapter |
+| `zstd` | `any` | zstd `-19` (on PATH) | alternate terminal compressor |
+| `xz` | `any` | xz `-9` (bundled) | alternate terminal compressor |
+| `gzip` | `any` | gzip `-9` (on PATH) | alternate terminal compressor |
+| `zpaq` | `any` | zpaq-wrap | alternate terminal compressor |
 
 Writing another one is a file, not a patch: [docs/PROFILES.md](docs/PROFILES.md).
 How a payload is made and undone: [docs/PIPELINE.md](docs/PIPELINE.md).

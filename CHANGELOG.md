@@ -13,9 +13,11 @@ The first release that is a complete, self-contained bundle rather than a binary
 - Five tools ship in one archive: `ziptastic`, `paq8px`, `srep`, `brotli`, and the
   orchestrator itself. Every one is exercised by a round trip before the bundle is
   published.
-- Nine profiles: `plain`, `strong`, `text`, `max-ratio`, `brotli`, `zstd`, `xz`,
-  `gzip`, `zpaq`. The last four use tools already on the machine; `media` (preflate)
-  refuses on Linux and is built for Windows separately.
+- Eighteen profiles: `plain`, `strong`, `text`, `media`, `max-ratio`,
+  `max-deflate`, `max-ratio-7z`, `freearc-9b`, `freearc`, `fa-p`, `audio`, `bmp`,
+  `fa-precomp-srep-zstd`, `sevenzip`, `zstd`, `xz`, `gzip`, `zpaq`. The list is
+  the one in `config/syc.ini`. `zstd` and `gzip` use tools on the machine; `media`
+  (preflate) refuses on Linux and is built for Windows separately.
 - `compress` verifies by default: every archive is decompressed and compared before
   the command reports success. `--no-verify` turns that off.
 

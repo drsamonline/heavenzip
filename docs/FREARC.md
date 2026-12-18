@@ -32,17 +32,21 @@ Two ideas carry all the value:
 
 | FreeArc | heavenzip | Note |
 |---|---|---|
-| `#rep + #bx` | `max-ratio`, `max-ratio-7z` | srep → paq8px / 7-Zip |
-| `#xb = delta + #binary` | — | no delta filter (see below) |
+| `#rep + #bx` | `freearc-9b` (srep → xz), `max-ratio` (srep → paq8px), `max-ratio-7z` (precomp → srep → 7-Zip) | srep before the terminal coder |
+| `#p` (maxprecomp + maxsrep + LZMA) | `fa-p` (precomp → srep → xz) | precomp and srep before LZMA |
+| precomp + srep + zstd | `fa-precomp-srep-zstd` | precomp → srep → zstd `-22` |
+| `#xb = delta + #binary` | `audio` (`xz --delta=dist=2 --lzma2=preset=9`) | delta only for PCM WAV; no delta for general binary (see below) |
 | `#t` (dict + lzp + ppmd) | `text` (srep → ziptastic) | the filters differ, the shape does not |
-| per-type routing | `detect = text / media / binary` | the same idea, expressed as routes |
-| `-mx9` | `max-ratio`, `max-deflate`, `max-ratio-7z` | one per terminal stage |
+| per-type routing | `detect = text / media / wav / bmp / any` | the same idea, expressed as routes |
+| `-mx9` | `max-ratio`, `max-deflate`, `max-ratio-7z`, `fa-p`, `freearc-9b`, `fa-precomp-srep-zstd` | one per terminal stage |
+| `arc` archiver | `freearc` (`arc-wrap`, `-m5`) | FreeArc itself |
 
 ## What did not, and why
 
 **`delta` before LZMA.** xz has a delta filter (`--delta=dist=N --lzma2=…`), but it made
-a base64 text file **worse**: 71,428 bytes against 62,640 without it. Delta helps
-executables and PCM, not arbitrary binary, and choosing it needs FreeArc's `$obj` class
+a base64 text file **worse**: 71,428 bytes against 62,640 without it. Delta helps PCM
+audio — the `audio` profile uses it — and executables, not arbitrary binary, and
+choosing it needs FreeArc's `$obj` class
 detection, which heavenzip does not have. Recorded as measured-and-rejected rather than
 guessed at.
 
@@ -178,14 +182,16 @@ extension — and the class set it has is coarser:
 | FreeArc group | heavenzip class | what heavenzip does |
 |---|---|---|
 | `$text` | `text` | srep → engine |
-| `$bmp`, `$wav`, `$exe`, `$iso`, `$mod` | **`binary`** | the generic engine |
+| `$bmp` | `bmp` | the engine (`bmp` profile) |
+| `$wav` | `wav` | xz with delta (`audio` profile) |
+| `$exe`, `$iso`, `$mod` | **`binary`** | the generic engine |
 | `$precomp`, `$jpg` | `media` | the engine, which links preflate |
 
-**Measured:** a 16 KB WAV, a 10 KB BMP and a 4 MB executable all classify as `binary`.
-That is correct by the content rule — none of them is text — and it is a real limitation:
-the three coders those groups exist for (`tta` for audio, `mm` for bitmap, `dispack` for
-x86) are not in this bundle, so a finer class would route to the same generic coder
-anyway.
+**Measured:** a 4 MB executable classifies as `binary`. That is correct by the content
+rule — it is not text — and it is a real limitation: the coders those groups exist for
+(`dispack` for x86, `tta` for audio, `mm` for bitmap) are not in this bundle. WAV and
+BMP now have their own classes (`wav`, `bmp`) and profiles (`audio`, `bmp`); the other
+groups still route to the generic engine.
 
 **A workaround that does pay, measured.** FreeArc's `mm:2*8` is a delta of stride 2, and
 xz has that filter. On a 16 KB 16-bit PCM WAV:

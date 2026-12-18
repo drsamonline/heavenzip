@@ -1,12 +1,14 @@
 # Packaging decision: which binaries a release may carry
 
-The shipped profiles name three binaries that are not in `bin/`: `srep`,
-`preflate` and `paq8px` (all three are optional steps, so their profiles still
-run). `bin/` in this repository is the release bundle's Linux staging directory —
-ziptastic from `sync-binaries` plus the other programs the build workflow
-produces, listed in `bin/README.md` — so the tracked tree carries more than a
-release needs to. This document is the decision that has been outstanding since
-phase 5, written down so it is not re-litigated in a chat.
+The shipped profiles in `config/syc.ini` name more programs than the engine:
+`srep`, `paq8px`, `precomp`, `xz`, `zstd`, `gzip`, and the adapters `7z-wrap`,
+`arc-wrap` and `zpaq-wrap`. `bin/` in this repository is the release bundle's
+Linux staging directory — ziptastic from `sync-binaries` plus the other programs
+the build workflow produces, listed in `bin/README.md` — so the tracked tree
+carries more than the engine alone. `srep` and `paq8px` are not in `bin/` and
+are optional steps, so their profiles still run. `gzip` and the `zstd` profile
+use bare names looked up on `PATH`. This document is the decision that has been
+outstanding since phase 5, written down so it is not re-litigated in a chat.
 
 Two things are being decided, and they are not the same thing:
 
@@ -51,14 +53,17 @@ Three groups still cannot ship, and they are the ones that matter here:
 
 The practical consequence, as `build-tools.yml` assembles it today: the bundle
 carries the engine and the programs that workflow builds — `xz`, `precomp`,
-`7z`/`unarc`, FreeArc's `arc`, `brotli`, `paq8px` and the adapters — each in `bin/`
-with its own licence and provenance. `srep` is the row where the table and the
+`7z`/`unarc`, FreeArc's `arc`, `brotli`, `paq8px` and the adapters `7z-wrap`,
+`arc-wrap` and `zpaq-wrap` — each in `bin/` with its own licence and provenance
+(see `NOTICE`). `srep` is the row where the table and the
 bundle differ: the workflow builds it and ships it with its source and this notice,
 and that inclusion is a publisher's decision rather than a licence position.
 Because there is no permission, no profile may *depend* on it — every srep step is
 `optional`, so a bundle without it still runs, and a machine where the user supplied
 it gets the extra pass. `preflate` is not built here at all; `media` routes to the
-engine, which links it.
+engine, which links it. The `zstd` profile and the `gzip` profile name tools on
+`PATH`; the `zpaq` profile resolves `bin/zpaq-wrap`, which looks for zpaq on `PATH`
+or beside itself.
 
 ## What a profile does when its binary is absent
 
@@ -117,7 +122,8 @@ cross-compiler.
 
 Net effect: `plain` is the pipeline every install can run, because it needs only the
 engine; the others work where their tool is present — bundled by `build-tools`, or on
-`PATH` for `zstd`, `zpaq` and `gzip`.
+`PATH` for `gzip` and the `zstd` profile. The `zpaq` profile uses `bin/zpaq-wrap`,
+which looks on `PATH` or beside itself.
 
 ### The CPU baseline, which CI cannot check
 
@@ -134,8 +140,8 @@ floor *and* a baseline CPU. `paq8px` is built with gcc's `-march=nocona`, alread
 
 Built from the vault with `BUILD_SHARED_LIBS=OFF`. The default build links five of
 brotli's own shared objects, which a self-contained bundle cannot carry; statically it
-needs only libc and libm. Its CLI is `-o OUT IN`, which is why the `brotli` profile
-uses `{in}`/`{out}` placeholders rather than the appended-argument convention.
+needs only libc and libm. Its CLI is `-o OUT IN`; no shipped profile names brotli, so
+the bundle carries the binary without a route to it.
 
 ### Every path is relative to the install, not to the caller
 

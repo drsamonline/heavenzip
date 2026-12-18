@@ -216,17 +216,21 @@ failed at the engine step with `unknown option '-c'`, and nothing noticed becaus
 no test ran the shipped profiles against the real binary. `integration.shipped-profiles`
 does now: it takes each profile's own `args` and runs them against the engine.
 
-`plain.ini` is new and is the default. Every other profile names a tool a release
-does not carry — `srep` (all rights reserved, cannot ship), `preflate`, `paq8px` —
-so a fresh install could not compress anything at all. `plain` chains the bundled
-engine and nothing else.
+`plain.ini` is new and is the default. Before it, every shipped profile named a
+tool a release did not carry — `srep` (all rights reserved, cannot ship),
+`preflate`, `paq8px` — so a fresh install could not compress anything at all.
+`plain` chains the bundled engine and nothing else. The catalog now has 18
+profiles in `config/syc.ini`. Most name tools the bundle carries (`precomp`, `xz`,
+`zstd`, `7z-wrap`, `arc-wrap`, `zpaq-wrap`) or tools on `PATH` (`gzip`, `zstd`),
+and the `srep` and `paq8px` steps stay optional.
 
 ### `bin` and the platform suffix
 
-The shipped profiles name Windows binaries — `bin/srep.exe`, `bin/preflate.exe`,
-`bin/paq8px.exe` — because that is where the shelf came from, while a Linux
-release of the engine is `ziptastic-1.4.2-linux-x86_64`. Nothing used to bridge
-that, so a profile was correct on one platform and a refusal on the other.
+The shipped profiles name Windows-shaped binaries — `bin/srep.exe`,
+`bin/paq8px.exe`, `bin/precomp.exe`, `bin/xz.exe`, `bin/zstd.exe` — because that
+is where the shelf came from, while a Linux release of the engine is
+`ziptastic-1.4.2-linux-x86_64`. Nothing used to bridge that, so a profile was
+correct on one platform and a refusal on the other.
 
 The path is resolved, in this order:
 
@@ -234,7 +238,7 @@ The path is resolved, in this order:
 2. otherwise, the same name with the platform's own convention applied —
    `.exe` **stripped** on POSIX, `.exe` **added** on Windows.
 
-So `bin/preflate.exe` runs `bin/preflate` on Linux without editing the profile,
+So `bin/precomp.exe` runs `bin/precomp` on Linux without editing the profile,
 and `bin/srep` finds `bin/srep.exe` on Windows. The configured name is tried
 first, so an explicit path that exists is never second-guessed, and the manifest
 still records the name the profile used — the argv shows what actually ran.

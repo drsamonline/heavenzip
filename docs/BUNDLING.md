@@ -118,7 +118,7 @@ The current `max-ratio` profile chains `srep,paq8px`. Under this design:
 
 - **paq8px** becomes a bundled tool with source → the profile works out of the box.
 - **SREP** cannot be bundled → the profile must *detect* it and fall back. A missing
-  SREP should degrade to `ziptastic:lzma` with a one-line notice, not fail.
+  SREP should degrade to the next step in the chain with a one-line notice, not fail.
   **Implemented** — a step section declares `optional = true`, and `build_plan` drops
   such a step when its tool is absent, records the drop in the manifest's `skipped`
   array and reports it on stderr. Every profile that names `srep` or `paq8px` declares
@@ -128,12 +128,27 @@ That is a real behavioural requirement the design should state, because a bundle
 distribution whose default profile depends on an unbundleable tool is broken on
 every machine but the author's.
 
-## Recommended default profiles under the bundled design
+## The shipped profiles under the bundled design
+
+The 18 profiles in `config/syc.ini` and their pipelines:
 
 | profile | pipeline | ships? |
 |---|---|---|
-| `text` | `ect,ziptastic:lzma` | **yes** — fully bundleable |
-| `media` | `preflate,ziptastic:brotli` | yes |
-| `max-ratio` | `paq8px,ziptastic:lzma` + source | yes, with source |
-| `max-ratio+srep` | `srep,paq8px` | **no** — SREP user-supplied, degrades gracefully |
-| `cd-image` | `ecm,ziptastic` | yes, with source |
+| `plain` | `ziptastic -9` | **yes** — engine only |
+| `text` | `srep -m3f` (optional) → `ziptastic -9` | yes — srep is user-supplied, degrades gracefully |
+| `media` | `ziptastic -9` | yes — the engine links preflate |
+| `strong` | `paq8px -8` (optional) | yes, with source |
+| `max-ratio` | `srep -m5f` (optional) → `paq8px -8` (optional) | yes, with source; srep is user-supplied |
+| `max-deflate` | `precomp` → `srep -m3f` (optional) → `xz -9` | yes |
+| `max-ratio-7z` | `precomp` → `srep -m3f` (optional) → `7z` | yes |
+| `freearc-9b` | `srep -m5f` (optional) → `xz -9` | yes |
+| `fa-p` | `precomp` → `srep -m3f` (optional) → `xz -9` | yes |
+| `fa-precomp-srep-zstd` | `precomp` → `srep -m3f` (optional) → `zstd -22` | yes |
+| `audio` | `xz --delta=dist=2 --lzma2=preset=9` | yes |
+| `bmp` | `ziptastic -9` | yes |
+| `sevenzip` | `7z-wrap` | yes |
+| `freearc` | `arc-wrap` | yes, with source |
+| `zstd` | `zstd -19` (on `PATH`) | tool on `PATH` |
+| `xz` | `xz -9` | yes |
+| `gzip` | `gzip -9` (on `PATH`) | tool on `PATH` |
+| `zpaq` | `zpaq-wrap` | wrapper yes; zpaq on `PATH` |
