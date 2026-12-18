@@ -116,8 +116,9 @@ down in [docs/PACKAGING.md](docs/PACKAGING.md).
 
 ## Profile catalog
 
-The engine is the only binary a default release carries, so a profile routes through
-it or through a tool the user supplies. Steps marked *optional* are dropped with a
+A release bundle carries the engine and the other programs the shipped profiles
+name in `bin/` (`precomp`, `xz`, `7z-wrap`, `arc-wrap`, `zpaq-wrap`); `gzip` and
+the `zstd` profile use tools on `PATH`. Steps marked *optional* are dropped with a
 notice when their tool is absent, which is why `text` still compresses on a machine
 without srep. `heavenzip list-profiles` prints the current list.
 
